@@ -34,6 +34,11 @@
     #cena { height: 560px; }
     #carta { font-size: 2.3rem; }
   }
+  .balao { position: fixed; bottom: -90px; width: 44px; height: 56px; border-radius: 50%; z-index: 1; cursor: pointer; animation: sobe 9s linear forwards; }
+  .balao::after { content: ""; position: absolute; top: 56px; left: 21px; width: 1px; height: 30px; background: #fff8; }
+  .confete { position: fixed; top: -20px; width: 8px; height: 14px; pointer-events: none; z-index: 3; animation: cai 3.5s linear forwards; }
+  @keyframes cai { to { transform: translateY(110vh) rotate(720deg); } }
+  @media (prefers-reduced-motion: reduce) { .balao, .confete { display: none; } }
 </style>
 </head>
 <body>
@@ -283,6 +288,60 @@
     });
     ctx.globalAlpha = 1;
     requestAnimationFrame(desenhar);
+  })();
+</script>
+<script>
+  function criar(classe, tempo) {
+    const e = document.createElement('span');
+    e.className = classe;
+    e.style.left = Math.random() * 90 + 'vw';
+    e.style.background = `hsl(${Math.random() * 360} 90% 65%)`;
+    document.body.appendChild(e);
+    setTimeout(() => e.remove(), tempo);
+    return e;
+  }
+  document.getElementById('soprar').addEventListener('click', () => setTimeout(() => {
+    for (let i = 0; i < 60; i++) setTimeout(() => criar('confete', 3500), i * 40);
+    for (let i = 0; i < 10; i++) setTimeout(() => {
+      const b = criar('balao', 9000);
+      b.addEventListener('pointerdown', () => b.remove());
+    }, i * 500);
+  }, 1500));
+</script>
+<script>
+  (() => {
+    const botao = document.getElementById('soprar');
+    const mic = document.createElement('button');
+    mic.textContent = '🎤 Apagar com um sopro';
+    mic.style.margin = '0 0 12px';
+    botao.before(mic, document.createElement('br'));
+    botao.addEventListener('click', () => mic.remove());
+
+    mic.addEventListener('click', async () => {
+      try {
+        const som = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: false, echoCancellation: false } });
+        const audio = new AudioContext();
+        await audio.resume();
+        const medidor = audio.createAnalyser();
+        audio.createMediaStreamSource(som).connect(medidor);
+        const dados = new Uint8Array(medidor.fftSize);
+        let fortes = 0;
+        mic.textContent = 'Agora sopre! 🌬️';
+        mic.disabled = true;
+        (function ouvir() {
+          medidor.getByteTimeDomainData(dados);
+          const volume = Math.sqrt(dados.reduce((t, v) => t + (v - 128) ** 2, 0) / dados.length);
+          fortes = volume > 30 ? fortes + 1 : 0;
+          if (!botao.disabled && fortes < 8) return requestAnimationFrame(ouvir);
+          som.getTracks().forEach(t => t.stop());
+          audio.close();
+          if (!botao.disabled) botao.click();
+        })();
+      } catch {
+        mic.textContent = 'Microfone indisponível, use o botão abaixo';
+        mic.disabled = true;
+      }
+    });
   })();
 </script>
 </body>
