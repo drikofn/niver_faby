@@ -25,8 +25,8 @@
   @keyframes sobe { to { transform: translateY(-115vh) rotate(30deg); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .coracao { display: none; } }
   #ceu { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
-  #carta p { opacity: 0; transform: translateY(10px); transition: opacity 1s, transform 1s; }
-  #carta p.visivel { opacity: 1; transform: none; }
+  
+  
   @media (min-width: 1600px) and (min-height: 900px) {
     main { max-width: 900px; }
     h1 { font-size: 6rem; }
@@ -39,11 +39,28 @@
   .confete { position: fixed; top: -20px; width: 8px; height: 14px; pointer-events: none; z-index: 3; animation: cai 3.5s linear forwards; }
   @keyframes cai { to { transform: translateY(110vh) rotate(720deg); } }
   @media (prefers-reduced-motion: reduce) { .balao, .confete { display: none; } }
+  #carta { border-left: 16px solid #7b2d3f; border-radius: 4px 14px 14px 4px; perspective: 900px; cursor: pointer; }
+  #carta p { display: none; }
+  #carta p.pagina { display: block; min-height: 180px; transform-origin: left; animation: virar .8s ease; }
+  #carta p.capa { text-align: center; font-size: 2.2rem; padding-top: 30px; }
+  #carta small { display: block; font-size: 1.3rem; margin-top: 12px; }
+  #folha { display: block; text-align: right; font-size: 1.1rem; }
+  @keyframes virar { from { transform: rotateY(-90deg); opacity: 0; } }
+  body { background: #24140f; color: #f7ecd2;
+    background-image: linear-gradient(#24140fcc, #24140fe6),
+      repeating-linear-gradient(transparent 0 130px, #8a5a36 130px 142px),
+      repeating-linear-gradient(90deg, #7b2d3f 0 22px, #24140f 22px 25px, #2f5d62 25px 55px, #24140f 55px 58px, #b08a3e 58px 72px, #24140f 72px 76px, #4a3b78 76px 104px, #24140f 104px 120px); }
+  h1 { color: #f0cf7a; }
+  #contagem { color: #f7ecd2; }
+  #carta { background: #f5e8c8 repeating-linear-gradient(transparent 0 37px, #c9ad7a55 37px 38px); color: #3b2416; box-shadow: 8px 8px 0 #d9c49a, 14px 14px 0 #7b2d3f; }
+  .balao { width: 46px; height: 60px; border-radius: 3px 8px 8px 3px; border-left: 8px solid #0006; box-shadow: inset -5px 0 #f5e8c8; }
+  .balao::after { display: none; }
+  .confete { width: 12px; height: 16px; background: #f5e8c8 !important; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Feliz aniversário, Fabi</h1>
+  <h1>Feliz aniversário, Fabi 📚</h1>
   <p id="contagem"></p>
 
   <div id="cena" role="img" aria-label="Bolo de aniversário em 3D"></div>
@@ -53,9 +70,10 @@
   <section id="carta" aria-live="polite">
     <!-- Coloque uma foto chamada foto.jpg na mesma pasta -->
     <img src="foto.jpg" alt="Foto da Fabi" onerror="this.remove()">
+    <p class="capa">📖 O livro da Fabi<br><small>Capítulo de hoje: o seu aniversário</small></p>
     <p>Fabi,</p>
-    <p>hoje o dia é todo seu. Que este novo ano venha cheio de saúde, paz e motivos para você abrir esse sorriso lindo.</p>
-    <p>Amo o seu sorriso, o seu cabelo e os seus olhos. E guardo com carinho o nosso primeiro encontro, tão diferente e inesquecível.</p>
+    <p>hoje começa um novo capítulo da sua história. Que ele venha cheio de saúde, paz e motivos para você abrir esse sorriso lindo.</p>
+    <p>Amo o seu sorriso, o seu cabelo e os seus olhos. E o nosso primeiro encontro, tão diferente e inesquecível, é uma página que eu sempre releio.</p>
     <p>Feliz aniversário. Com todo o meu amor ❤</p>
   </section>
 </main>
@@ -67,8 +85,8 @@
     const area = document.getElementById('cena');
     const cena = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-    camera.position.set(0, 4.6, 9.8);
-    camera.lookAt(0, 1.2, 0);
+    camera.position.set(0, 4.6, 11);
+    camera.lookAt(0, 0.8, 0);
     const tela = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     tela.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     area.appendChild(tela.domElement);
@@ -129,6 +147,20 @@
         f.scale.set(1.2, .25, .7);
         f.rotation.y = -Math.atan2(dz, dx);
       });
+    });
+
+    [[0x7b2d3f, -0.75, 0.15], [0x2f5d62, -1.1, -0.2], [0x4a3b78, -1.45, 0.08]].forEach(([cor, y, giro]) => {
+      const livro = new THREE.Group();
+      const capa = mat(cor, 0, .7), folhas = mat(0xf3e6c8, 0, .9);
+      [[4.2, .07, 3, capa, 0, .14], [4.2, .07, 3, capa, 0, -.14], [.12, .35, 3, capa, -2.05, 0], [3.95, .22, 2.85, folhas, 0, 0]]
+        .forEach(([w, h, d, m, px, py]) => {
+          const p = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+          p.position.set(px, py, 0);
+          livro.add(p);
+        });
+      livro.position.y = y;
+      livro.rotation.y = giro;
+      bolo.add(livro);
     });
 
     function brilho(cores) {
@@ -217,7 +249,7 @@
   function coracao() {
     const c = document.createElement('span');
     c.className = 'coracao';
-    c.textContent = ['❤️', '💖', '🎈', '✨'][Math.floor(Math.random() * 4)];
+    c.textContent = ['📚', '📖', '🔖', '✨'][Math.floor(Math.random() * 4)];
     c.style.left = Math.random() * 95 + 'vw';
     c.style.fontSize = 18 + Math.random() * 22 + 'px';
     document.body.appendChild(c);
@@ -231,7 +263,6 @@
     setTimeout(() => {
       botao.style.display = 'none';
       document.getElementById('carta').style.display = 'block';
-      document.querySelectorAll('#carta p').forEach((p, i) => setTimeout(() => p.classList.add('visivel'), 400 + i * 1500));
       for (let i = 0; i < 8; i++) setTimeout(() => explodir(innerWidth * (.15 + Math.random() * .7), innerHeight * (.15 + Math.random() * .4)), i * 600);
       for (let i = 0; i < 40; i++) setTimeout(coracao, i * 120);
     }, 1500);
@@ -342,6 +373,24 @@
         mic.disabled = true;
       }
     });
+  })();
+</script>
+<script>
+  (() => {
+    const carta = document.getElementById('carta');
+    const paginas = carta.querySelectorAll('p');
+    const rodape = document.createElement('span');
+    rodape.id = 'folha';
+    carta.appendChild(rodape);
+    let atual = 0;
+    function mostrar() {
+      paginas.forEach((p, i) => p.classList.toggle('pagina', i === atual));
+      rodape.textContent = atual === 0 ? 'Toque para abrir' : `Página ${atual} de ${paginas.length - 1}. Toque para virar`;
+    }
+    carta.tabIndex = 0;
+    carta.addEventListener('click', () => { atual = (atual + 1) % paginas.length; mostrar(); });
+    carta.addEventListener('keydown', e => { if (e.key === 'Enter') carta.click(); });
+    mostrar();
   })();
 </script>
 </body>
