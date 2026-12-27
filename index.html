@@ -24,6 +24,9 @@
   .coracao { position: fixed; bottom: -40px; pointer-events: none; animation: sobe 5s linear forwards; }
   @keyframes sobe { to { transform: translateY(-115vh) rotate(30deg); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .coracao { display: none; } }
+  #ceu { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+  #carta p { opacity: 0; transform: translateY(10px); transition: opacity 1s, transform 1s; }
+  #carta p.visivel { opacity: 1; transform: none; }
 </style>
 </head>
 <body>
@@ -146,9 +149,56 @@
     setTimeout(() => {
       botao.style.display = 'none';
       document.getElementById('carta').style.display = 'block';
+      document.querySelectorAll('#carta p').forEach((p, i) => setTimeout(() => p.classList.add('visivel'), 400 + i * 1500));
+      for (let i = 0; i < 8; i++) setTimeout(() => explodir(innerWidth * (.15 + Math.random() * .7), innerHeight * (.15 + Math.random() * .4)), i * 600);
       for (let i = 0; i < 40; i++) setTimeout(coracao, i * 120);
     }, 1500);
   });
+</script>
+<canvas id="ceu" aria-hidden="true"></canvas>
+<script>
+  const ceu = document.getElementById('ceu'), ctx = ceu.getContext('2d');
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let faiscas = [];
+  function medir() { ceu.width = innerWidth; ceu.height = innerHeight; }
+  addEventListener('resize', medir); medir();
+  const estrelas = Array.from({ length: 70 }, () => [Math.random(), Math.random(), Math.random() * 6]);
+
+  function explodir(x, y) {
+    if (calmo) return;
+    const cor = `hsl(${Math.random() * 360} 100% 70%)`;
+    for (let i = 0; i < 70; i++) {
+      // formato de coração
+      const t = i / 70 * Math.PI * 2;
+      faiscas.push({ x, y, cor, vida: 1,
+        vx: 16 * Math.sin(t) ** 3 / 5,
+        vy: -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t)) / 5 });
+    }
+  }
+  function rastro(e) {
+    if (calmo) return;
+    faiscas.push({ x: e.clientX, y: e.clientY, cor: '#ffd166', vida: .6, vx: Math.random() - .5, vy: Math.random() });
+  }
+  addEventListener('pointermove', rastro);
+  addEventListener('pointerdown', e => explodir(e.clientX, e.clientY));
+
+  (function desenhar(t = 0) {
+    ctx.clearRect(0, 0, ceu.width, ceu.height);
+    ctx.fillStyle = '#fff';
+    estrelas.forEach(([x, y, f]) => {
+      ctx.globalAlpha = calmo ? .5 : .35 + .3 * Math.sin(t / 600 + f);
+      ctx.fillRect(x * ceu.width, y * ceu.height, 2, 2);
+    });
+    faiscas = faiscas.filter(p => p.vida > 0);
+    faiscas.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.vy += .03; p.vida -= .012;
+      ctx.globalAlpha = Math.max(p.vida, 0);
+      ctx.fillStyle = p.cor;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, 7); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(desenhar);
+  })();
 </script>
 </body>
 </html>
