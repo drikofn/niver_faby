@@ -1,1 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feliz aniversário, Fabi</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,700&family=Caveat:wght@500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #2b1038; color: #fff1f4; font-family: Fraunces, Georgia, serif; text-align: center; overflow-x: hidden; padding: 40px 20px 64px; line-height: 1.6; }
+  main { max-width: 520px; margin: auto; }
+  h1 { font-size: clamp(2.4rem, 11vw, 4rem); line-height: 1.1; }
+  #contagem { color: #ffc2d1; margin-top: 10px; }
 
+  .bolo { position: relative; width: 240px; height: 190px; margin: 40px auto 24px; }
+  .camada { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; background: #ff7a9c; border-radius: 14px; border-top: 16px solid #fff1f4; }
+  .topo { left: 30px; right: 30px; bottom: 66px; height: 60px; background: #ffa6bd; }
+  .velas { position: absolute; bottom: 126px; left: 50px; right: 50px; display: flex; justify-content: space-between; }
+  .vela { width: 10px; height: 38px; background: #ffd166; border-radius: 3px; position: relative; }
+  .vela::before { content: ""; position: absolute; width: 14px; height: 22px; top: -25px; left: -2px; background: radial-gradient(#fff6c9, #ffb000 60%, #ff5d00); border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%; animation: chama .5s infinite alternate; }
+  .apagada::before { display: none; }
+  @keyframes chama { to { transform: scale(.85, 1.1) rotate(3deg); } }
+
+  button { font: 700 1.05rem Fraunces, serif; background: #ffd166; color: #2b1038; border: 0; border-radius: 40px; padding: 14px 28px; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+  #carta { display: none; margin-top: 8px; background: #fff1f4; color: #3d1a4a; border-radius: 6px; padding: 32px 24px; font: 500 1.6rem/1.45 Caveat, cursive; text-align: left; }
+  #carta p + p { margin-top: 14px; }
+  #carta img { display: block; width: 100%; border-radius: 4px; margin-bottom: 20px; }
+
+  .coracao { position: fixed; bottom: -40px; pointer-events: none; animation: sobe 5s linear forwards; }
+  @keyframes sobe { to { transform: translateY(-115vh) rotate(30deg); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .vela::before { animation: none; } .coracao { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Feliz aniversário, Fabi</h1>
+  <p id="contagem"></p>
+
+  <div class="bolo" aria-hidden="true">
+    <div class="velas"><span class="vela"></span><span class="vela"></span><span class="vela"></span><span class="vela"></span><span class="vela"></span></div>
+    <div class="camada topo"></div>
+    <div class="camada"></div>
+  </div>
+
+  <button id="soprar">Fazer um pedido e apagar as velas</button>
+
+  <section id="carta" aria-live="polite">
+    <!-- Coloque uma foto chamada foto.jpg na mesma pasta -->
+    <img src="foto.jpg" alt="Foto da Fabi" onerror="this.remove()">
+    <p>Fabi,</p>
+    <p>hoje o dia é todo seu. Que este novo ano venha cheio de saúde, paz e motivos para você abrir esse sorriso lindo.</p>
+    <p>Amo o seu sorriso, o seu cabelo e os seus olhos. E guardo com carinho o nosso primeiro encontro, tão diferente e inesquecível.</p>
+    <p>Feliz aniversário. Com todo o meu amor ❤</p>
+  </section>
+</main>
+
+<script>
+  // Contagem até o próximo 17/02
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  let dia = new Date(hoje.getFullYear(), 1, 17);
+  if (dia < hoje) dia.setFullYear(dia.getFullYear() + 1);
+  const faltam = Math.round((dia - hoje) / 86400000);
+  document.getElementById('contagem').textContent =
+    faltam === 0 ? 'Hoje, 17 de fevereiro, é o seu dia!' :
+    faltam === 1 ? 'Falta 1 dia para o seu dia, 17 de fevereiro' :
+    `Faltam ${faltam} dias para o seu dia, 17 de fevereiro`;
+
+  function coracao() {
+    const c = document.createElement('span');
+    c.className = 'coracao';
+    c.textContent = ['❤️', '💖', '🎈', '✨'][Math.floor(Math.random() * 4)];
+    c.style.left = Math.random() * 95 + 'vw';
+    c.style.fontSize = 18 + Math.random() * 22 + 'px';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 5000);
+  }
+
+  const botao = document.getElementById('soprar');
+  botao.addEventListener('click', () => {
+    botao.disabled = true;
+    const velas = document.querySelectorAll('.vela');
+    velas.forEach((v, i) => setTimeout(() => v.classList.add('apagada'), i * 250));
+    setTimeout(() => {
+      botao.style.display = 'none';
+      document.getElementById('carta').style.display = 'block';
+      for (let i = 0; i < 40; i++) setTimeout(coracao, i * 120);
+    }, 1500);
+  });
+</script>
+</body>
+</html>
