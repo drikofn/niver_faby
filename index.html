@@ -12,14 +12,7 @@
   h1 { font-size: clamp(2.4rem, 11vw, 4rem); line-height: 1.1; }
   #contagem { color: #ffc2d1; margin-top: 10px; }
 
-  .bolo { position: relative; width: 240px; height: 190px; margin: 40px auto 24px; }
-  .camada { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; background: #ff7a9c; border-radius: 14px; border-top: 16px solid #fff1f4; }
-  .topo { left: 30px; right: 30px; bottom: 66px; height: 60px; background: #ffa6bd; }
-  .velas { position: absolute; bottom: 126px; left: 50px; right: 50px; display: flex; justify-content: space-between; }
-  .vela { width: 10px; height: 38px; background: #ffd166; border-radius: 3px; position: relative; }
-  .vela::before { content: ""; position: absolute; width: 14px; height: 22px; top: -25px; left: -2px; background: radial-gradient(#fff6c9, #ffb000 60%, #ff5d00); border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%; animation: chama .5s infinite alternate; }
-  .apagada::before { display: none; }
-  @keyframes chama { to { transform: scale(.85, 1.1) rotate(3deg); } }
+  #cena { height: 320px; margin: 16px 0; cursor: grab; touch-action: pan-y; }
 
   button { font: 700 1.05rem Fraunces, serif; background: #ffd166; color: #2b1038; border: 0; border-radius: 40px; padding: 14px 28px; cursor: pointer; }
   button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
@@ -30,7 +23,7 @@
 
   .coracao { position: fixed; bottom: -40px; pointer-events: none; animation: sobe 5s linear forwards; }
   @keyframes sobe { to { transform: translateY(-115vh) rotate(30deg); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .vela::before { animation: none; } .coracao { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .coracao { display: none; } }
 </style>
 </head>
 <body>
@@ -38,11 +31,7 @@
   <h1>Feliz aniversário, Fabi</h1>
   <p id="contagem"></p>
 
-  <div class="bolo" aria-hidden="true">
-    <div class="velas"><span class="vela"></span><span class="vela"></span><span class="vela"></span><span class="vela"></span><span class="vela"></span></div>
-    <div class="camada topo"></div>
-    <div class="camada"></div>
-  </div>
+  <div id="cena" role="img" aria-label="Bolo de aniversário em 3D"></div>
 
   <button id="soprar">Fazer um pedido e apagar as velas</button>
 
@@ -56,6 +45,78 @@
   </section>
 </main>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+  const chamas = [];
+  if (window.THREE) {
+    const area = document.getElementById('cena');
+    const cena = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+    camera.position.set(0, 4.2, 9);
+    camera.lookAt(0, 1.2, 0);
+    const tela = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    tela.setPixelRatio(Math.min(devicePixelRatio, 2));
+    area.appendChild(tela.domElement);
+    cena.add(new THREE.AmbientLight(0xffffff, 0.65));
+    const luz = new THREE.DirectionalLight(0xffffff, 0.6);
+    luz.position.set(4, 8, 5);
+    cena.add(luz);
+
+    const bolo = new THREE.Group();
+    cena.add(bolo);
+    function cilindro(raio, altura, cor, x, y, z) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(raio, raio, altura, 48),
+        new THREE.MeshStandardMaterial({ color: cor }));
+      m.position.set(x, y, z);
+      bolo.add(m);
+    }
+    cilindro(3, 0.15, 0xd9c2e9, 0, 0, 0);
+    cilindro(2.4, 1.1, 0xff7a9c, 0, 0.6, 0);
+    cilindro(2.45, 0.2, 0xfff1f4, 0, 1.2, 0);
+    cilindro(1.6, 0.9, 0xffa6bd, 0, 1.75, 0);
+    cilindro(1.65, 0.18, 0xfff1f4, 0, 2.25, 0);
+
+    for (let i = 0; i < 6; i++) {
+      const ang = i * Math.PI / 3, x = Math.cos(ang), z = Math.sin(ang);
+      cilindro(0.08, 0.7, 0xffd166, x, 2.65, z);
+      const chama = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xffa200 }));
+      chama.position.set(x, 3.18, z);
+      bolo.add(chama);
+      chamas.push(chama);
+    }
+    for (let i = 0; i < 18; i++) {
+      const ang = i * Math.PI / 9;
+      cilindro(0.16, 0.16, 0xe8325f, Math.cos(ang) * 2.15, 1.37, Math.sin(ang) * 2.15);
+    }
+
+    function ajustar() {
+      tela.setSize(area.clientWidth, area.clientHeight);
+      camera.aspect = area.clientWidth / area.clientHeight;
+      camera.updateProjectionMatrix();
+    }
+    addEventListener('resize', ajustar);
+    ajustar();
+
+    let ultimoX = null;
+    area.addEventListener('pointerdown', e => ultimoX = e.clientX);
+    addEventListener('pointerup', () => ultimoX = null);
+    addEventListener('pointercancel', () => ultimoX = null);
+    addEventListener('pointermove', e => {
+      if (ultimoX === null) return;
+      bolo.rotation.y += (e.clientX - ultimoX) * 0.01;
+      ultimoX = e.clientX;
+    });
+
+    const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    (function animar(t) {
+      if (!parado && ultimoX === null) bolo.rotation.y += 0.006;
+      chamas.forEach((c, i) => c.scale.set(1, 1.6 + (parado ? 0 : Math.sin(t / 90 + i) * 0.25), 1));
+      tela.render(cena, camera);
+      requestAnimationFrame(animar);
+    })(0);
+  }
+</script>
 <script>
   // Contagem até o próximo 17/02
   const hoje = new Date();
@@ -81,8 +142,7 @@
   const botao = document.getElementById('soprar');
   botao.addEventListener('click', () => {
     botao.disabled = true;
-    const velas = document.querySelectorAll('.vela');
-    velas.forEach((v, i) => setTimeout(() => v.classList.add('apagada'), i * 250));
+    chamas.forEach((c, i) => setTimeout(() => c.visible = false, i * 250));
     setTimeout(() => {
       botao.style.display = 'none';
       document.getElementById('carta').style.display = 'block';
